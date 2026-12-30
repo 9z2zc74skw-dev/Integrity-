@@ -280,11 +280,12 @@ var TRUCK_VIEWS_F150=[
    Carbonized Gray paint build (_src/build-piu-paint.py). No black plates.
    piu_right.png is a nose-left render; it is shown mirrored so Right reads as
    the passenger flank (nose on image-right), like the other vehicles.
-   piu_rear_open.png is an opaque RGB plate on a white backdrop. */
+   piu_rear_open.png is opaque on a white backdrop; Hatch Open shows the
+   transparent cut from _src/build-piu-rear-open-cut.py instead. */
 var PIU_VIEWS=[
   {id:"front",label:"Front",imgW:"piu_front.png",imgG:"piu_front_gray.png",w:1024,h:1024},
   {id:"rear",label:"Rear",imgW:"piu_rear.png",imgG:"piu_rear_gray.png",w:1024,h:1024},
-  {id:"rear_open",label:"Hatch Open",imgW:"piu_rear_open.png",imgG:"piu_rear_open_gray.png",w:1254,h:1254,opaque:true},
+  {id:"rear_open",label:"Hatch Open",imgW:"piu_rear_open_cut.png",imgG:"piu_rear_open_cut_gray.png",w:1254,h:1254},
   {id:"left",label:"Left",imgW:"piu_left.png",imgG:"piu_left_gray.png",w:1536,h:1024},
   {id:"right",label:"Right",imgW:"piu_right.png",imgG:"piu_right_gray.png",w:1536,h:1024,mirror:true},
   {id:"hero",label:"3/4 View",imgW:"piu_hero.png",imgG:"piu_hero_gray.png",w:1536,h:1024}
@@ -2176,17 +2177,13 @@ function tireContact(img){
   drawPlate(rctx,img,w,h);
   var data=rctx.getImageData(0,0,w,h).data;
   var bottom=new Int16Array(w);
-  var x,y,i,j;
-  /* Opaque plate (PIU Hatch Open): the white backdrop counts as empty. */
-  var opaque=!!curView().opaque;
+  var x,y,i;
   for(x=0;x<w;x++) bottom[x]=-1;
   for(y=h-1;y>=Math.floor(h*0.35);y--){
     var row=y*w*4;
     for(x=0;x<w;x++){
       if(bottom[x]>=0) continue;
-      j=row+x*4;
-      if(opaque && data[j]>=246 && data[j+1]>=246 && data[j+2]>=246) continue;
-      if(data[j+3]>28) bottom[x]=y;
+      if(data[row+x*4+3]>28) bottom[x]=y;
     }
   }
   var ys=[];
