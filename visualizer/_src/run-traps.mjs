@@ -461,6 +461,44 @@ function piuGrayScan() {
   }
 }
 
+function piuHatchCutScan() {
+  /* Hatch Open cut on the dark stage: transparent corners, no near-white in
+     the 1–6 px ring outside the silhouette, cabin/cargo copied unchanged. */
+  const py = [
+    "from PIL import Image",
+    "import numpy as np, json, sys, hashlib",
+    "from scipy import ndimage",
+    "viz=sys.argv[1]; out=[]",
+    "stage=np.array([0x1a,0x1a,0x1e],float)",
+    "cabin=[(0.50,0.62),(0.40,0.50),(0.60,0.50),(0.50,0.42),(0.50,0.12),(0.30,0.28),(0.70,0.28)]",
+    "for src,cut in (('piu_rear_open.png','piu_rear_open_cut.png'),('piu_rear_open_gray.png','piu_rear_open_cut_gray.png')):",
+    "    s=np.array(Image.open(f'{viz}/{src}').convert('RGB')).astype(int)",
+    "    im=Image.open(f'{viz}/{cut}')",
+    "    if im.mode!='RGBA': out.append({'file':cut,'err':'mode '+im.mode}); continue",
+    "    c=np.array(im).astype(int); H,W=c.shape[:2]; a=c[...,3]",
+    "    k=16; corners=int((a[:k,:k]>0).sum()+(a[:k,-k:]>0).sum()+(a[-k:,:k]>0).sum()+(a[-k:,-k:]>0).sum())",
+    "    sil=a>=128",
+    "    d=ndimage.distance_transform_edt(~sil)",
+    "    ring=(d>0)&(d<=6)",
+    "    comp=c[...,:3]*(a[...,None]/255.0)+stage*(1-a[...,None]/255.0)",
+    "    L=comp@np.array([0.299,0.587,0.114])",
+    "    interior=(ndimage.distance_transform_edt(a==255)>4)",
+    "    diff=interior&(c[...,:3]!=s).any(2)",
+    "    bad=[f'{x},{y}' for x,y in cabin if not (a[int(y*H),int(x*W)]==255 and (c[int(y*H),int(x*W),:3]==s[int(y*H),int(x*W)]).all())]",
+    "    out.append({'file':cut,'corners':corners,'ring':int(ring.sum()),'ringWhite':int((ring&(L>=200)).sum()),",
+    "        'ringMax':int(L[ring].max()) if ring.any() else -1,'interior':int(interior.sum()),'interiorDiff':int(diff.sum()),",
+    "        'cabinBad':bad,'alphaSha':hashlib.sha256(a.astype(np.uint8).tobytes()).hexdigest()})",
+    "print(json.dumps(out))",
+  ].join("\n");
+  const r = spawnSync("python3", ["-c", py, VIZ], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
+  if (r.status !== 0) return { ok: false, err: (r.stderr || r.stdout || "python fail").slice(0, 240) };
+  try {
+    return { ok: true, rows: JSON.parse(r.stdout || "[]") };
+  } catch (e) {
+    return { ok: false, err: String(e.message || e) };
+  }
+}
+
 function hashTable(table) {
   let ok = true;
   const detail = [];
@@ -499,6 +537,13 @@ function piuStaticTraps(html) {
   rec("T-PIU-GRAY-SAMPLES", sampleOk,
     sampleOk ? "glass + tire 7×7 samples identical in white and gray, mask 0, on all 6 views"
       : rows.map((r) => `${r.view}:${(r.badSamples || [r.err]).join("|")}`).join("; "));
+  const cut = piuHatchCutScan();
+  rec("T-PIU-HATCH-CUT", cut.ok && cut.rows.length === 2 && cut.rows.every((r) => !r.err
+    && r.corners === 0 && r.ringWhite === 0 && r.ring > 5000 && r.interiorDiff === 0 && r.interior > 500000
+    && r.cabinBad.length === 0) && cut.rows[0].alphaSha === cut.rows[1].alphaSha,
+    cut.ok ? cut.rows.map((r) => r.err ? `${r.file}:${r.err}` : `${r.file} cornersAlpha>0=${r.corners} ring=${r.ring} ringNearWhiteOnStage=${r.ringWhite} ringMaxLuma=${r.ringMax} interior=${r.interior} interiorDiff=${r.interiorDiff} cabinBad=${r.cabinBad.length}`).join("; ")
+      + (cut.rows.length === 2 && cut.rows[0].alphaSha === cut.rows[1].alphaSha ? "; white/gray alpha identical" : "; alpha differs")
+      : cut.err);
 }
 
 function staticTraps() {
@@ -659,7 +704,8 @@ function piuRuntimeTraps(r) {
     const b = r.bare[v] || {};
     return b.placements === 0 && b.lights === 0 && b.ghosts === 0 && b.overlays === 0;
   }), JSON.stringify(r.bare));
-  rec("T-PIU-BODY-GRAY", V.every((v) => r.white[v] === `piu_${v}.png` && r.gray[v] === `piu_${v}_gray.png`)
+  const plateBase = (v) => (v === "rear_open" ? "piu_rear_open_cut" : `piu_${v}`);
+  rec("T-PIU-BODY-GRAY", V.every((v) => r.white[v] === `${plateBase(v)}.png` && r.gray[v] === `${plateBase(v)}_gray.png`)
     && r.grayActive && r.grayBody === "gray" && r.whiteBack === "piu_hero.png" && r.blackDisabled,
     JSON.stringify({ white: r.white, gray: r.gray, grayActive: r.grayActive, whiteBack: r.whiteBack, blackDisabled: r.blackDisabled }));
   rec("T-PIU-MIRROR-RIGHT", V.every((v) => r.mirrored[v] === (v === "right")) && r.durango.mirroredRight === false,
@@ -2062,7 +2108,7 @@ function finish(srv) {
     `- studio44: Ground pools sit on the measured tire-contact line. Night drops the plate to about 25% brightness with a blue cast, and body spill is masked to the plate silhouette.`,
     `- studio45: Ground pools are soft ellipses about 42px tall on the plate, centered under the truck, brighter at night. The 3/4 roof bar also throws a wide footprint pool.`,
     `- studio46: Driver is vehicle-left. Front image-right is red, rear image-left is red. Pools use the rendered plate's tire line. T-RB-SIDES.`,
-    `- PIU + Carbonized Gray: Ford PIU plates are byte copies of piu-lighting-visualizer@b95061d (T-PIU-PLATES-SOURCE); every Durango/Silverado/F-150 plate hash is pinned (T-EXISTING-PLATES). Gray plates change only pixels inside \`_src/piu-paint\` masks, alpha untouched, paint median ≈ #5F6266; glass and tire samples identical (T-PIU-GRAY-MASK, T-PIU-GRAY-SAMPLES). PIU boots bare, Black is disabled (no black plates), Right is a mirrored nose-left render, GhostBar appears only after a Front roof bar (T-PIU-*). PIU joins T-ANY-LIGHT-ANY-VIEW and T-DEFAULT-RB.`,
+    `- PIU + Carbonized Gray: Ford PIU plates are byte copies of piu-lighting-visualizer@b95061d (T-PIU-PLATES-SOURCE); every Durango/Silverado/F-150 plate hash is pinned (T-EXISTING-PLATES). Gray plates change only pixels inside \`_src/piu-paint\` masks, alpha untouched, paint median ≈ #5F6266; glass and tire samples identical (T-PIU-GRAY-MASK, T-PIU-GRAY-SAMPLES). PIU boots bare, Black is disabled (no black plates), Right is a mirrored nose-left render, Hatch Open shows the transparent cut piu_rear_open_cut*.png built from the untouched opaque plate (T-PIU-HATCH-CUT: transparent corners, no near-white on the dark stage within 6 px outside the silhouette, cabin/cargo unchanged), GhostBar appears only after a Front roof bar (T-PIU-*). PIU joins T-ANY-LIGHT-ANY-VIEW and T-DEFAULT-RB.`,
     "",
     "| Trap | Result | Detail |",
     "|---|---|---|",
