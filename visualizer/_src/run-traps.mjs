@@ -29,6 +29,60 @@ const PLATES = {
   "durango_hero.png": "a06b6bda7638ea2bbacda566d3b45a34482e3a07e4645baa0fab7a050c22c31d",
 };
 
+/* Every Durango / Silverado / F-150 plate as of PR #2 head f56452a. */
+const EXISTING_PLATES = {
+  "durango_front.png": "01bddafae607ecb12221e7b1b4fe2fed72bd0eae99b23abc2e04fdf4339fecc3",
+  "durango_front_black.png": "76d9630e54e48fdc84d075b29ef17aa913c1a14af044ec17d3d203a4e9db8da9",
+  "durango_hero.png": "a06b6bda7638ea2bbacda566d3b45a34482e3a07e4645baa0fab7a050c22c31d",
+  "durango_hero_black.png": "abe3654a0f0dadc8e0d2873d018afa2dead3d2e5a5c217a827083d99bdb43b75",
+  "durango_left.png": "8abc54e8d007fa3096acac73a6b6c81884e5edd9688ca6f2da01a5848c798acd",
+  "durango_left_black.png": "7dcfa6910a5697c902d598a5c173aa41f7c1cbadd3f7eb1ee278b133ba6eba1d",
+  "durango_rear.png": "c4eabbf1e566689b92ec8779a6004136882c8128636fffa9ca6905e8b2eb9177",
+  "durango_rear_black.png": "aa48258ec1fc3032b30db916cb8467ac0f8dee20fc9f4b08fe2a3744c14553a5",
+  "durango_rear_open.png": "36b21bda34aaf842bbb3a47387665a1e9ff6999e2a34f4e837686311938719d2",
+  "durango_rear_open_black.png": "f88409bdfa06fe0df67ebb6d1c62d3a2ad5d19eeb181990901040e62e6891146",
+  "durango_right.png": "413b56eb4e909d21d832d7aae46499b9f9ef4ba0dcb33ba416de2d7400c58a07",
+  "durango_right_black.png": "affff75063611cb69a31886d4f3872f7f0ae68c880f024406c27fd2c7fda7141",
+  "f150_front.png": "d288a9faa2b1d48c1e9f654eabcfbdc3150fbba58949539bb05041e203b47d58",
+  "f150_front_black.png": "4d97a67d39287a3c88a9addbe62c60d4391a1a5d16cfb1f4b590c0d9b9c70225",
+  "f150_left.png": "0727ca95c877219f9dc24719064523c0b74993cfcb6745a56841bc56ff1795d9",
+  "f150_left_black.png": "be4bfff0268221613c7c6cc5fcdbabcf59991b6a9477ea4a3956e6d3751a5170",
+  "f150_rear.png": "912d99892139d5c2bfa5b901579f92936457a04e46730f3781f49ff2a9a42d7d",
+  "f150_rear_black.png": "483e24d6fdbeb07f8276a955e22ed5bacba4a780bea371057f9f008401a70400",
+  "f150_right.png": "a5728480b3a6e986ea0163752f9014a84317220a190704b9c863edefc354994c",
+  "f150_right_black.png": "02c6a432f5923cabd777e43c9a7b5ee50df293b4005802e0e905d2033ee4e986",
+  "silverado_front.png": "a03b88f03e6b72f0010eee78bb30dcffb231a5c157d8219ef6ee184bbab4821b",
+  "silverado_front_black.png": "c8476c6dad642b14b1a3acaed87be33d4651986fba346eebaf8c7ccd8882d86f",
+  "silverado_left.png": "4e2021a33ac80e667cfdc3e2cc1aba97b71789eeb55897745888cb6819b750aa",
+  "silverado_left_black.png": "6a40b28e10f25a52b098f50d58b458f9c175f87ddf0b9f12b40bb8b52de3ccbd",
+  "silverado_rear.png": "335cbebf504aabee11baca2a9c42f6a13949cd5130e40bb1c7b79d266178f1b3",
+  "silverado_rear_black.png": "645d2efa5b6fa1b5abd02ef2b4c2ab8c0e7cd17487e1eecfaee4d834c8ecd712",
+  "silverado_right.png": "365b43023f82f585c03f4277a2904d40f3f5a24e90a2928297d869c80be6cf55",
+  "silverado_right_black.png": "8ceabd6b820d467519235f08f59c63eb1f8ddaee53ed111c9739fe277d853e40",
+};
+
+/* PIU white plates, byte-copied from 9z2zc74skw-dev/piu-lighting-visualizer@b95061d client/public/. */
+const PIU_SOURCE_PLATES = {
+  "piu_front.png": "b1251abfc0aa138d63e5e791131933ef480fed70f48de2d0cf28c804950edb84",
+  "piu_rear.png": "3474d652ac45f4c9308d3f28d325cbe928717e9c509738fa5859fb195a901eb4",
+  "piu_rear_open.png": "e75e8c2969316846a85ad85119b1a83a2c1d1e58346dac550d5928c661febf85",
+  "piu_left.png": "402e940f8b476a46674ccd3e0cdf777bb626cc4ca8a8a5b73d2ff48b52a4ded8",
+  "piu_right.png": "fd1a51afd0da8bd40760209cab3534677998afed31841ea783f4a3ddbf1c799a",
+  "piu_hero.png": "6d4a66dd62b0eb8412651c278232f8ba6036922ee669661f0dc506994e6b6c3b",
+};
+
+const PIU_VIEW_IDS = ["front", "rear", "rear_open", "left", "right", "hero"];
+
+/* Plate-fraction points on glass and on tire/wheel, per PIU file (unmirrored). */
+const PIU_SAMPLES = {
+  front: { glass: [[0.50, 0.26], [0.36, 0.28]], tire: [[0.115, 0.78], [0.885, 0.78]] },
+  rear: { glass: [[0.50, 0.27], [0.38, 0.28]], tire: [[0.125, 0.79], [0.875, 0.79]] },
+  rear_open: { glass: [[0.50, 0.41], [0.40, 0.42]], tire: [[0.205, 0.86], [0.795, 0.86]] },
+  left: { glass: [[0.42, 0.36], [0.60, 0.36]], tire: [[0.22, 0.64], [0.73, 0.64]] },
+  right: { glass: [[0.42, 0.36], [0.60, 0.36]], tire: [[0.20, 0.64], [0.73, 0.64]] },
+  hero: { glass: [[0.48, 0.30], [0.66, 0.30]], tire: [[0.53, 0.70], [0.83, 0.63]] },
+};
+
 function sha256(p) {
   return crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
 }
@@ -373,6 +427,125 @@ function rwSpriteColors() {
   return { ok, side, pass, hero };
 }
 
+function piuGrayScan() {
+  /* White vs Carbonized Gray per PIU view, against the committed paint mask. */
+  const py = [
+    "from PIL import Image",
+    "import numpy as np, json, sys",
+    "viz=sys.argv[1]; samples=json.loads(sys.argv[2]); out=[]",
+    "for v,pts in samples.items():",
+    "    w=np.array(Image.open(f'{viz}/piu_{v}.png').convert('RGBA')).astype(int)",
+    "    g=np.array(Image.open(f'{viz}/piu_{v}_gray.png').convert('RGBA')).astype(int)",
+    "    m=np.array(Image.open(f'{viz}/_src/piu-paint/piu_{v}_paint.png').convert('L')).astype(int)",
+    "    H,W=m.shape",
+    "    if w.shape!=g.shape or w.shape[:2]!=m.shape:",
+    "        out.append({'view':v,'err':'size'}); continue",
+    "    diff=(w!=g).any(axis=2)",
+    "    full=m>=255",
+    "    med=[int(x) for x in np.median(g[full][:,:3],axis=0)] if full.any() else None",
+    "    bad=[]",
+    "    for kind,arr in pts.items():",
+    "        for x,y in arr:",
+    "            X,Y=int(x*W),int(y*H); sl=(slice(Y-3,Y+4),slice(X-3,X+4))",
+    "            if m[sl].max()>0 or diff[sl].any(): bad.append(kind+'@'+str(x)+','+str(y))",
+    "    out.append({'view':v,'paint':int((m>0).sum()),'changed':int(diff.sum()),",
+    "        'outside':int((diff&(m==0)).sum()),'alpha':int((w[...,3]!=g[...,3]).sum()),'median':med,'badSamples':bad})",
+    "print(json.dumps(out))",
+  ].join("\n");
+  const r = spawnSync("python3", ["-c", py, VIZ, JSON.stringify(PIU_SAMPLES)], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
+  if (r.status !== 0) return { ok: false, err: (r.stderr || r.stdout || "python fail").slice(0, 240) };
+  try {
+    return { ok: true, rows: JSON.parse(r.stdout || "[]") };
+  } catch (e) {
+    return { ok: false, err: String(e.message || e) };
+  }
+}
+
+function piuHatchCutScan() {
+  /* Hatch Open cut on the dark stage: transparent corners, no near-white in
+     the 1–6 px ring outside the silhouette, cabin/cargo copied unchanged. */
+  const py = [
+    "from PIL import Image",
+    "import numpy as np, json, sys, hashlib",
+    "from scipy import ndimage",
+    "viz=sys.argv[1]; out=[]",
+    "stage=np.array([0x1a,0x1a,0x1e],float)",
+    "cabin=[(0.50,0.62),(0.40,0.50),(0.60,0.50),(0.50,0.42),(0.50,0.12),(0.30,0.28),(0.70,0.28)]",
+    "for src,cut in (('piu_rear_open.png','piu_rear_open_cut.png'),('piu_rear_open_gray.png','piu_rear_open_cut_gray.png')):",
+    "    s=np.array(Image.open(f'{viz}/{src}').convert('RGB')).astype(int)",
+    "    im=Image.open(f'{viz}/{cut}')",
+    "    if im.mode!='RGBA': out.append({'file':cut,'err':'mode '+im.mode}); continue",
+    "    c=np.array(im).astype(int); H,W=c.shape[:2]; a=c[...,3]",
+    "    k=16; corners=int((a[:k,:k]>0).sum()+(a[:k,-k:]>0).sum()+(a[-k:,:k]>0).sum()+(a[-k:,-k:]>0).sum())",
+    "    sil=a>=128",
+    "    d=ndimage.distance_transform_edt(~sil)",
+    "    ring=(d>0)&(d<=6)",
+    "    comp=c[...,:3]*(a[...,None]/255.0)+stage*(1-a[...,None]/255.0)",
+    "    L=comp@np.array([0.299,0.587,0.114])",
+    "    interior=(ndimage.distance_transform_edt(a==255)>4)",
+    "    diff=interior&(c[...,:3]!=s).any(2)",
+    "    bad=[f'{x},{y}' for x,y in cabin if not (a[int(y*H),int(x*W)]==255 and (c[int(y*H),int(x*W),:3]==s[int(y*H),int(x*W)]).all())]",
+    "    out.append({'file':cut,'corners':corners,'ring':int(ring.sum()),'ringWhite':int((ring&(L>=200)).sum()),",
+    "        'ringMax':int(L[ring].max()) if ring.any() else -1,'interior':int(interior.sum()),'interiorDiff':int(diff.sum()),",
+    "        'cabinBad':bad,'alphaSha':hashlib.sha256(a.astype(np.uint8).tobytes()).hexdigest()})",
+    "print(json.dumps(out))",
+  ].join("\n");
+  const r = spawnSync("python3", ["-c", py, VIZ], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
+  if (r.status !== 0) return { ok: false, err: (r.stderr || r.stdout || "python fail").slice(0, 240) };
+  try {
+    return { ok: true, rows: JSON.parse(r.stdout || "[]") };
+  } catch (e) {
+    return { ok: false, err: String(e.message || e) };
+  }
+}
+
+function hashTable(table) {
+  let ok = true;
+  const detail = [];
+  for (const [name, expect] of Object.entries(table)) {
+    const fp = path.join(VIZ, name);
+    const got = fs.existsSync(fp) ? sha256(fp) : "missing";
+    if (got !== expect) ok = false;
+    detail.push(`${name} ${got === expect ? "unchanged" : "MOVED " + got}`);
+  }
+  return { ok, detail: detail.join("; ") };
+}
+
+function piuStaticTraps(html) {
+  rec("T-PIU-DROPDOWN", /<select id="vehicleSelect"[\s\S]*?<option value="piu"[^>]*>[^<]*Police Interceptor Utility[\s\S]*?<\/select>/.test(html),
+    "Ford PIU in the vehicle select");
+  rec("T-PIU-GRAY-BUTTON", /class="scheme" data-body="gray"[^>]*>Carbonized Gray<\/button>/.test(html), "Carbonized Gray body button present");
+  const existing = hashTable(EXISTING_PLATES);
+  rec("T-EXISTING-PLATES", existing.ok, Object.keys(EXISTING_PLATES).length + " Durango/Silverado/F-150 plates: " + existing.detail);
+  const src = hashTable(PIU_SOURCE_PLATES);
+  rec("T-PIU-PLATES-SOURCE", src.ok, "byte-equal to piu-lighting-visualizer@b95061d: " + src.detail);
+  const scan = piuGrayScan();
+  if (!scan.ok) {
+    rec("T-PIU-GRAY-MASK", false, scan.err);
+    rec("T-PIU-GRAY-SAMPLES", false, scan.err);
+    return;
+  }
+  const rows = scan.rows;
+  const views = rows.map((r) => r.view).sort().join(",");
+  const target = [0x5f, 0x62, 0x66];
+  const maskOk = views === [...PIU_VIEW_IDS].sort().join(",") && rows.every((r) => !r.err
+    && r.paint > 50000 && r.changed > 50000 && r.outside === 0 && r.alpha === 0
+    && r.median && r.median.every((c, i) => Math.abs(c - target[i]) <= 6));
+  rec("T-PIU-GRAY-MASK", maskOk,
+    rows.map((r) => r.err ? `${r.view}:${r.err}` : `${r.view} paint=${r.paint} changed=${r.changed} outsideMask=${r.outside} alphaDiff=${r.alpha} median=${(r.median || []).join("/")}`).join("; "));
+  const sampleOk = rows.length === PIU_VIEW_IDS.length && rows.every((r) => !r.err && r.badSamples.length === 0);
+  rec("T-PIU-GRAY-SAMPLES", sampleOk,
+    sampleOk ? "glass + tire 7×7 samples identical in white and gray, mask 0, on all 6 views"
+      : rows.map((r) => `${r.view}:${(r.badSamples || [r.err]).join("|")}`).join("; "));
+  const cut = piuHatchCutScan();
+  rec("T-PIU-HATCH-CUT", cut.ok && cut.rows.length === 2 && cut.rows.every((r) => !r.err
+    && r.corners === 0 && r.ringWhite === 0 && r.ring > 5000 && r.interiorDiff === 0 && r.interior > 500000
+    && r.cabinBad.length === 0) && cut.rows[0].alphaSha === cut.rows[1].alphaSha,
+    cut.ok ? cut.rows.map((r) => r.err ? `${r.file}:${r.err}` : `${r.file} cornersAlpha>0=${r.corners} ring=${r.ring} ringNearWhiteOnStage=${r.ringWhite} ringMaxLuma=${r.ringMax} interior=${r.interior} interiorDiff=${r.interiorDiff} cabinBad=${r.cabinBad.length}`).join("; ")
+      + (cut.rows.length === 2 && cut.rows[0].alphaSha === cut.rows[1].alphaSha ? "; white/gray alpha identical" : "; alpha differs")
+      : cut.err);
+}
+
 function staticTraps() {
   const html = fs.readFileSync(path.join(VIZ, "index.html"), "utf8");
   rec("T-NO-CLICK-PAIRS", !/CLICK_PAIRS|CLICK_MULTI|TRUCK_CLICKS|TRUCK_MULTI/.test(html), "duplicate click maps absent");
@@ -421,6 +594,7 @@ function staticTraps() {
     plateDetail.push(`${name} ${ok ? "unchanged" : "MOVED " + got}`);
   }
   rec("T-PLATE-HASHES", platesOk, plateDetail.join("; "));
+  piuStaticTraps(html);
   const fxLook = fxLookScan();
   rec("T-FX-LOOK", fxLook.ok, fxLook.detail);
   const catLook = catalogFxLookScan();
@@ -432,8 +606,7 @@ async function fetchOk(base, rel) {
   return { rel, status: r.status, ok: r.status === 200 };
 }
 
-async function chromeEval(base, fnBody) {
-  let puppeteer;
+async function importPuppeteer() {
   const candidates = [
     "puppeteer-core",
     "/tmp/iu-traps/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js",
@@ -443,19 +616,115 @@ async function chromeEval(base, fnBody) {
   for (const spec of candidates) {
     try {
       const mod = await import(spec);
-      puppeteer = mod.default || mod;
-      break;
+      return mod.default || mod;
     } catch {}
   }
-  if (!puppeteer) {
-    rec("T-CHROME-RUNTIME", false, "puppeteer-core not installed");
-    return null;
-  }
-  const browser = await puppeteer.launch({
+  return null;
+}
+
+function launchChrome(puppeteer) {
+  return puppeteer.launch({
     executablePath: process.env.CHROME || (fs.existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : "/usr/local/bin/google-chrome"),
     headless: "new",
     args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
   });
+}
+
+/* Fresh page, Ford PIU picked from the real select, every check driven through the UI or __IU_TEST__. */
+async function piuRuntime(base) {
+  const puppeteer = await importPuppeteer();
+  if (!puppeteer) return null;
+  const browser = await launchChrome(puppeteer);
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+    await page.goto(base + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.waitForFunction(() => !!window.__IU_TEST__, { timeout: 10000, polling: 100 });
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => !!window.__IU_TEST__, { timeout: 10000, polling: 100 });
+    const waitPlate = () => page.waitForFunction(() => {
+      const img = document.getElementById("vehicleImg");
+      return !!(img && img.complete && img.naturalHeight > 50 && img.getBoundingClientRect().height > 80);
+    }, { timeout: 15000, polling: 100 });
+    await waitPlate();
+    await page.select("#vehicleSelect", "piu");
+    await waitPlate();
+    return await page.evaluate((VIEWS) => {
+      const T = window.__IU_TEST__;
+      const file = () => String(T.plateSrc() || "").split("?")[0].split("/").pop();
+      const btn = (c) => document.querySelector('.scheme[data-body="' + c + '"]');
+      const count = () => ({ placements: T.placementCount(), lights: T.stageLightCount(), ghosts: T.ghostCount(), overlays: T.overlayCount() });
+      const out = {
+        selectVal: document.getElementById("vehicleSelect").value,
+        views: T.views().map((v) => v.id),
+        bare: {}, white: {}, gray: {}, mirrored: {}, ghostBefore: {}, ghostAfter: {},
+      };
+      VIEWS.forEach((v) => { T.setView(v); out.bare[v] = count(); out.mirrored[v] = T.plateMirrored(); out.white[v] = file(); });
+      out.blackDisabled = !!btn("black").disabled;
+      btn("gray").click();
+      VIEWS.forEach((v) => { T.setView(v); out.gray[v] = file(); });
+      out.grayActive = btn("gray").classList.contains("active");
+      out.grayBody = T.bodyShown();
+      btn("white").click();
+      out.whiteBack = file();
+      ["rear", "left", "right", "hero"].forEach((v) => { T.setView(v); out.ghostBefore[v] = T.ghostCount(); });
+      T.setView("front");
+      T.clickPlace("ALGT53JX-P3LB");
+      out.afterBarView = T.getView();
+      out.frontAfterBar = count();
+      ["rear", "left", "right", "hero"].forEach((v) => {
+        T.setView(v);
+        out.ghostAfter[v] = T.ghostCount();
+        out["view_" + v] = T.getView();
+      });
+      T.resetNodes();
+      T.setVehicle("durango");
+      out.durango = {
+        plate: file(), grayDisabled: !!btn("gray").disabled, blackDisabled: !!btn("black").disabled,
+        body: T.bodyShown(), mirroredRight: (T.setView("right"), T.plateMirrored()),
+      };
+      T.setView("front");
+      return out;
+    }, PIU_VIEW_IDS);
+  } finally {
+    await browser.close();
+  }
+}
+
+function piuRuntimeTraps(r) {
+  if (!r) {
+    rec("T-PIU-RUNTIME", false, "puppeteer-core not installed");
+    return;
+  }
+  const V = PIU_VIEW_IDS;
+  rec("T-PIU-SELECT", r.selectVal === "piu" && r.white.front === "piu_front.png" && V.every((v) => r.views.includes(v)),
+    JSON.stringify({ select: r.selectVal, plate: r.white.front, views: r.views }));
+  rec("T-PIU-BARE", V.every((v) => {
+    const b = r.bare[v] || {};
+    return b.placements === 0 && b.lights === 0 && b.ghosts === 0 && b.overlays === 0;
+  }), JSON.stringify(r.bare));
+  const plateBase = (v) => (v === "rear_open" ? "piu_rear_open_cut" : `piu_${v}`);
+  rec("T-PIU-BODY-GRAY", V.every((v) => r.white[v] === `${plateBase(v)}.png` && r.gray[v] === `${plateBase(v)}_gray.png`)
+    && r.grayActive && r.grayBody === "gray" && r.whiteBack === "piu_hero.png" && r.blackDisabled,
+    JSON.stringify({ white: r.white, gray: r.gray, grayActive: r.grayActive, whiteBack: r.whiteBack, blackDisabled: r.blackDisabled }));
+  rec("T-PIU-MIRROR-RIGHT", V.every((v) => r.mirrored[v] === (v === "right")) && r.durango.mirroredRight === false,
+    JSON.stringify({ piu: r.mirrored, durangoRight: r.durango.mirroredRight }));
+  rec("T-PIU-GHOST-AFTER-FRONT",
+    Object.values(r.ghostBefore).every((n) => n === 0) && Object.values(r.ghostAfter).every((n) => n === 1)
+    && r.afterBarView === "front" && r.frontAfterBar.lights === 1 && r.frontAfterBar.ghosts === 0,
+    JSON.stringify({ before: r.ghostBefore, after: r.ghostAfter, viewAfterClick: r.afterBarView, front: r.frontAfterBar }));
+  rec("T-PIU-OTHERS-UNTOUCHED", /^durango_[a-z_]+\.png$/.test(r.durango.plate) && !/_gray/.test(r.durango.plate) && r.durango.grayDisabled && !r.durango.blackDisabled && r.durango.body === "white",
+    JSON.stringify(r.durango));
+}
+
+async function chromeEval(base, fnBody) {
+  const puppeteer = await importPuppeteer();
+  if (!puppeteer) {
+    rec("T-CHROME-RUNTIME", false, "puppeteer-core not installed");
+    return null;
+  }
+  const browser = await launchChrome(puppeteer);
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
@@ -1088,7 +1357,7 @@ async function main() {
       };
       const anyBad = [];
       let anyN = 0;
-      ["durango", "silverado", "f150"].forEach(function(vid){
+      ["durango", "silverado", "f150", "piu"].forEach(function(vid){
         T.setVehicle(vid);
         const viewIds = T.views().map(function(v){ return v.id; });
         viewIds.forEach(function(v){
@@ -1140,7 +1409,7 @@ async function main() {
       var rbBad=[];
       var rbChecked=0;
       var rbSamples={};
-      var rbVehicles=["durango","silverado","f150"];
+      var rbVehicles=["durango","silverado","f150","piu"];
       for(var rvi=0;rvi<rbVehicles.length;rvi++){
         var rbVid=rbVehicles[rvi];
         T.setVehicle(rbVid);
@@ -1808,6 +2077,12 @@ async function main() {
       JSON.stringify({ pod: pod, podAsp: +podAsp.toFixed(3), podBoxAsp: +podBoxAsp.toFixed(3), white: white.ok ? white.rows : white }));
   }
 
+  try {
+    piuRuntimeTraps(await piuRuntime(base));
+  } catch (e) {
+    rec("T-PIU-RUNTIME", false, e && e.message);
+  }
+
   finish(srv);
 }
 
@@ -1833,6 +2108,7 @@ function finish(srv) {
     `- studio44: Ground pools sit on the measured tire-contact line. Night drops the plate to about 25% brightness with a blue cast, and body spill is masked to the plate silhouette.`,
     `- studio45: Ground pools are soft ellipses about 42px tall on the plate, centered under the truck, brighter at night. The 3/4 roof bar also throws a wide footprint pool.`,
     `- studio46: Driver is vehicle-left. Front image-right is red, rear image-left is red. Pools use the rendered plate's tire line. T-RB-SIDES.`,
+    `- PIU + Carbonized Gray: Ford PIU plates are byte copies of piu-lighting-visualizer@b95061d (T-PIU-PLATES-SOURCE); every Durango/Silverado/F-150 plate hash is pinned (T-EXISTING-PLATES). Gray plates change only pixels inside \`_src/piu-paint\` masks, alpha untouched, paint median ≈ #5F6266; glass and tire samples identical (T-PIU-GRAY-MASK, T-PIU-GRAY-SAMPLES). PIU boots bare, Black is disabled (no black plates), Right is a mirrored nose-left render, Hatch Open shows the transparent cut piu_rear_open_cut*.png built from the untouched opaque plate (T-PIU-HATCH-CUT: transparent corners, no near-white on the dark stage within 6 px outside the silhouette, cabin/cargo unchanged), GhostBar appears only after a Front roof bar (T-PIU-*). PIU joins T-ANY-LIGHT-ANY-VIEW and T-DEFAULT-RB.`,
     "",
     "| Trap | Result | Detail |",
     "|---|---|---|",

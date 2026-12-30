@@ -62,6 +62,7 @@ select:focus,input[type=text]:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(-
 .stage{position:relative;width:fit-content;max-width:100%;max-height:100%;margin:0 auto;background:radial-gradient(ellipse at center,#1a1a1e,#0a0a0c);border-radius:12px;overflow:hidden;border:1px solid var(--border)}
 .stage img.vehicle{display:block;max-width:100%;max-height:calc(100vh - 160px);width:auto;height:auto;user-select:none;pointer-events:none}
 .plate-stack{position:relative;display:block;width:fit-content;max-width:100%;line-height:0}
+.stage img.vehicle.mirrored{transform:scaleX(-1)}
 .stage img.vehicle-patch{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:2;display:none}
 .stage img.vehicle-patch.on{display:block}
 .stage.drag-over{outline:2px dashed var(--primary);outline-offset:-4px}
@@ -130,6 +131,7 @@ select:focus,input[type=text]:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(-
 .section .schemes{padding:4px 14px 14px}.schemes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .scheme{background:color-mix(in srgb,var(--card) 60%,transparent);border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:8px;font-size:12px;font-family:inherit;cursor:pointer}
 .scheme:hover{background:var(--elevate)}.scheme.active{border-color:var(--primary);color:#93c5fd;background:var(--pd)}
+.scheme:disabled{opacity:.35;cursor:not-allowed;background:transparent}
 .summary{padding:4px 14px 14px;font-size:12px;color:var(--muted)}.sum-row{display:flex;justify-content:space-between;padding:4px 0}.sum-row b{color:var(--text);font-weight:600}.sum-total{border-top:1px solid var(--border);margin-top:4px;padding-top:8px}.view-tab .n{margin-left:6px;opacity:.7;font-weight:500}.group{margin-bottom:2px}.part-info{min-width:0}
 @media (max-width:960px){
   .layout{grid-template-columns:1fr;grid-template-rows:min(38vh,320px) 1fr min(45vh,360px)}
@@ -164,6 +166,7 @@ select:focus,input[type=text]:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(-
       <option value="durango" selected>2024 Dodge Durango Pursuit</option>
       <option value="silverado">Chevrolet Silverado PPV</option>
       <option value="f150">Ford F-150 PPV</option>
+      <option value="piu">2026 Ford Police Interceptor Utility</option>
     </select>
     <input type="text" id="quoteInput" placeholder="Quote #" style="width:96px" title="Optional label, or demo-1236"/>
     <input type="file" id="loadFile" accept=".json,.txt,.csv,application/json,text/plain" hidden/>
@@ -227,6 +230,7 @@ select:focus,input[type=text]:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(-
       <div class="schemes" id="bodyColor">
         <button class="scheme active" data-body="white" type="button">White</button>
         <button class="scheme" data-body="black" type="button">Black</button>
+        <button class="scheme" data-body="gray" type="button">Carbonized Gray</button>
       </div>
     </div>
     <div class="section">
@@ -272,6 +276,92 @@ var TRUCK_VIEWS_F150=[
   {id:"left",label:"Left",imgW:"f150_left.png",imgB:"f150_left_black.png"},
   {id:"right",label:"Right",imgW:"f150_right.png",imgB:"f150_right_black.png"}
 ];
+/* Ford PIU plates are piu-lighting-visualizer@b95061d, unchanged. imgG is the
+   Carbonized Gray paint build (_src/build-piu-paint.py). No black plates.
+   piu_right.png is a nose-left render; it is shown mirrored so Right reads as
+   the passenger flank (nose on image-right), like the other vehicles.
+   piu_rear_open.png is opaque on a white backdrop; Hatch Open shows the
+   transparent cut from _src/build-piu-rear-open-cut.py instead. */
+var PIU_VIEWS=[
+  {id:"front",label:"Front",imgW:"piu_front.png",imgG:"piu_front_gray.png",w:1024,h:1024},
+  {id:"rear",label:"Rear",imgW:"piu_rear.png",imgG:"piu_rear_gray.png",w:1024,h:1024},
+  {id:"rear_open",label:"Hatch Open",imgW:"piu_rear_open_cut.png",imgG:"piu_rear_open_cut_gray.png",w:1254,h:1254},
+  {id:"left",label:"Left",imgW:"piu_left.png",imgG:"piu_left_gray.png",w:1536,h:1024},
+  {id:"right",label:"Right",imgW:"piu_right.png",imgG:"piu_right_gray.png",w:1536,h:1024,mirror:true},
+  {id:"hero",label:"3/4 View",imgW:"piu_hero.png",imgG:"piu_hero_gray.png",w:1536,h:1024}
+];
+/* PIU anchors, plate fractions measured on the PIU plates (Right as displayed,
+   mirrored). Front: roof metal y=152..185, glass from y=186 at x=512, so the
+   bar sole sits at 0.180 (metal, not glass). Visor ILS 0.049 under the header
+   like Durango. Side roof bar = 51.76% of the body length from the nose
+   (Durango's spot): Left x=803 roof y=295, Right x=744 roof y=274. */
+var PIU_ANCHORS={
+  front:{roof:[0.5,0.180],visorL:[0.38,0.231],visorR:[0.62,0.231],grille:[0.5,0.48],grilleL:[0.40,0.48],grilleR:[0.60,0.48],
+    lower:[0.5,0.655],mirrorL:[0.11,0.33],mirrorR:[0.89,0.33],bumper:[[0.22,0.688],[0.34,0.688],[0.66,0.688],[0.78,0.688]],
+    speaker:[0.40,0.665],speaker2:[0.5,0.665],rumbler:[0.42,0.72],rumbler2:[0.58,0.72]},
+  rear:{ils:[0.5,0.235],mid:[0.5,0.50],stick:[0.5,0.535],plateL:[0.445,0.465],plateR:[0.555,0.465],plate:[0.5,0.465],spoiler:[0.5,0.195],
+    pillarL:[0.185,0.29],pillarR:[0.815,0.29],perimeter:[0.70,0.55],
+    bumper:[[0.22,0.655],[0.32,0.655],[0.42,0.655],[0.58,0.655],[0.68,0.655],[0.78,0.655]]},
+  rear_open:{ils:[0.5,0.345],mid:[0.5,0.50],stick:[0.5,0.55],plateL:[0.36,0.285],plateR:[0.64,0.285],plate:[0.5,0.285]},
+  left:{roof:[0.523,0.288],mirror:[0.37,0.41],quarter:[0.84,0.35],side:[0.50,0.44],rocker:[[0.30,0.588],[0.40,0.588],[0.50,0.588],[0.60,0.588]]},
+  right:{roof:[0.484,0.268],mirror:[0.65,0.39],quarter:[0.115,0.345],side:[0.50,0.42],rocker:[[0.40,0.592],[0.50,0.592],[0.60,0.592],[0.70,0.592]]},
+  hero:{roof:[0.49,0.217],visorL:[0.44,0.262],visorR:[0.56,0.252],grille:[0.26,0.48],grilleL:[0.24,0.49],mirror:[0.655,0.345],
+    speaker:[0.22,0.60],speaker2:[0.27,0.60],rumbler:[0.20,0.655],rumbler2:[0.28,0.655]}
+};
+function piuMaps(A){
+  function p(a,rot){ return [a[0],a[1],rot||0]; }
+  var F=A.front, R=A.rear, O=A.rear_open, L=A.left, RT=A.right, H=A.hero;
+  var spot={
+    "ALGT53JX-P3LB":{front:p(F.roof),left:p(L.roof),right:p(RT.roof),hero:p(H.roof)},
+    SIFMJS:{front:p(F.visorL),hero:p(H.visorL)},
+    "DYNA-1":{front:p(F.lower)},"DYNA-2":{front:p(F.lower)},"DYNA-5":{front:p(F.lower)},"DYNA-6":{front:p(F.lower)},"DYNA-X":{front:p(F.lower)},
+    "DYNA-S":{front:p(F.grilleL),hero:p(H.grilleL)},
+    "DR1-RBK-SMK":{front:p(F.grilleL),hero:p(H.grilleL)},
+    "DR6-RBW":{left:p(L.side),right:p(RT.side)},
+    "MPS63U-RBW":{front:p(F.grilleL),hero:p(H.grilleL)},
+    "MPSW9-BW":{front:p(F.mirrorL),left:p(L.mirror),right:p(RT.mirror),hero:p(H.mirror)},
+    "BRACKETS:FPIU20MIR":{front:p(F.mirrorL),left:p(L.mirror),right:p(RT.mirror),hero:p(H.mirror)},
+    "416309-RBW-SMK":{front:p(F.bumper[0]),rear:p(R.bumper[0])},
+    "MPS123U-RBW":{rear:p(R.plateL),rear_open:p(O.plateL)},
+    "BRACKETS:MPSM6-LPH1":{rear:p(R.plate),rear_open:p(O.plate)},
+    "mpsm6-sb2":{rear:p(R.plateL),rear_open:p(O.plateL)},
+    "BRACKETS:MPSM6-LB":{rear:p(R.plateR),rear_open:p(O.plateR)},
+    SIFMJH:{rear:p(R.ils),rear_open:p(O.ils)},
+    "STICK-RB":{rear:p(R.stick),rear_open:p(O.stick)},
+    "CNSMJ8R-P3C":{rear:p(R.stick),rear_open:p(O.stick)},
+    "CNSM-RBK1":{rear:p(R.stick),rear_open:p(O.stick)},
+    "XSM2-BRW-US":{rear:p(R.pillarL),left:p(L.quarter),right:p(RT.quarter)},
+    "416300":{rear:p(R.perimeter)},
+    ES100C:{front:p(F.speaker),hero:p(H.speaker)},
+    "ESBL-FPIU20":{front:p(F.speaker),hero:p(H.speaker)},
+    "ESBL2-TAH21ND":{front:p(F.speaker2),hero:p(H.speaker2)},
+    RBKIT1:{front:p(F.rumbler),hero:p(H.rumbler)},
+    "BRACKETS:RBS-FPIU20":{front:p(F.rumbler),hero:p(H.rumbler)},
+    "RBKIT2-COMPACT":{front:p(F.rumbler2),hero:p(H.rumbler2)},
+    "RBC2-TAH21ND":{front:p(F.rumbler2),hero:p(H.rumbler2)}
+  };
+  var defaults={}, clicks={};
+  Object.keys(spot).forEach(function(sku){
+    var d={}, c={}, home=HOME_VIEW[sku];
+    Object.keys(spot[sku]).forEach(function(v){ d[v]=spot[sku][v]; c[v]=[spot[sku][v]]; });
+    d._=d[home]||d[Object.keys(d)[0]];
+    defaults[sku]=d; clicks[sku]=c;
+  });
+  clicks.SIFMJS.front=[p(F.visorL).concat("L"),p(F.visorR).concat("R")];
+  clicks["416309-RBW-SMK"]={front:F.bumper.map(function(a){return p(a);}),rear:R.bumper.map(function(a){return p(a);})};
+  function m(a,name){ return [a[0],a[1],name]; }
+  var mounts={
+    front:[m(F.visorL,"ILS visor L"),m(F.visorR,"ILS visor R"),m(F.roof,"roof"),m(F.grille,"grille"),m(F.grilleL,"grille L"),m(F.grilleR,"grille R"),m(F.lower,"pushbar/lower"),
+      m(F.mirrorL,"mirror L"),m(F.mirrorR,"mirror R"),m(F.bumper[0],"bumper L"),m(F.bumper[1],"bumper L2"),m(F.bumper[2],"bumper R2"),m(F.bumper[3],"bumper R")],
+    rear:[m(R.ils,"hatch ILS"),m(R.mid,"hatch mid"),m(R.stick,"hatch stick"),m(R.plateL,"hatch plate L"),m(R.plateR,"hatch plate R"),m(R.spoiler,"spoiler"),
+      m(R.pillarL,"pillar L"),m(R.pillarR,"pillar R"),m(R.bumper[0],"bumper L"),m(R.bumper[1],"bumper L2"),m(R.bumper[2],"bumper L3"),m(R.bumper[3],"bumper R3"),m(R.bumper[4],"bumper R2"),m(R.bumper[5],"bumper R")],
+    rear_open:[m(O.ils,"hatch ILS"),m(O.mid,"hatch mid"),m(O.plateL,"hatch plate L"),m(O.plateR,"hatch plate R")],
+    left:[m(L.roof,"roofline"),m(L.mirror,"mirror"),m(L.quarter,"quarter")].concat(L.rocker.map(function(a){return m(a,"rocker");})),
+    right:[m(RT.roof,"roofline"),m(RT.mirror,"mirror"),m(RT.quarter,"quarter")].concat(RT.rocker.map(function(a){return m(a,"rocker");})),
+    hero:[m(H.visorL,"ILS visor L"),m(H.visorR,"ILS visor R"),m(H.roof,"roof"),m(H.grille,"grille"),m(H.mirror,"mirror")]
+  };
+  return {defaults:defaults, clicks:clicks, mounts:mounts};
+}
 var TRUCK_MOUNTS={
   /* front "roof" Y here is a placeholder — VEHICLES override per plate. */
   front:[[0.38,0.24,"ILS visor L"],[0.62,0.24,"ILS visor R"],[0.5,0.175,"roof"],[0.5,0.50,"grille"],[0.38,0.50,"grille L"],[0.62,0.50,"grille R"],[0.5,0.68,"pushbar/lower"],[0.14,0.36,"mirror L"],[0.86,0.36,"mirror R"],[0.26,0.70,"bumper L"],[0.38,0.70,"bumper L2"],[0.62,0.70,"bumper R2"],[0.74,0.70,"bumper R"]],
@@ -396,12 +486,47 @@ var VEHICLES={
   silverado:{label:"Chevrolet Silverado PPV",short:"Silverado PPV",views:TRUCK_VIEWS_SILVERADO,mounts:withFrontRoof(TRUCK_MOUNTS,0.180),defaults:withFrontRoofDefaults(TRUCK_DEFAULTS,0.180),clicks:truckClicks(0.180),frontRoofBarW:48,barScale:1,barNudge:{dx:0,dy:0},
     pushBar:{front:{cx:50,cy:58,w:42,hs:0.88,ty:0.45}}},
   f150:{label:"Ford F-150 PPV",short:"F-150 PPV",views:TRUCK_VIEWS_F150,mounts:withFrontRoof(TRUCK_MOUNTS,0.162),defaults:withFrontRoofDefaults(TRUCK_DEFAULTS,0.162),clicks:truckClicks(0.162),frontRoofBarW:50,barScale:1,barNudge:{dx:0,dy:0},
-    pushBar:{front:{cx:50,cy:59,w:44,hs:0.88,ty:0.45}}}
+    pushBar:{front:{cx:50,cy:59,w:44,hs:0.88,ty:0.45}}},
+  /* The PIU source repo has no real bar or body inches (only its own viewBox
+     tuning), so the bar uses the Durango values: 42.4 front, 0.88 scale,
+     76" rear body, 198.8" side body, 53" across a ~60" hero header.
+     Measured PIU spans: rear widest body x=77..946 (870px = 76") at y=547;
+     side bodies Left 117..1442 (1326px), Right 74..1462 (1389px) on 1536-wide
+     plates; hero header 548..958 at y≈225 → 53" ≈ 354px of 1536 = 23.05%.
+     Front roof metal at the sit line is 53.6% (237..786) if the bar should
+     instead run pillar-to-pillar. */
+  piu:{label:"2026 Ford Police Interceptor Utility",short:"Ford PIU",views:PIU_VIEWS,frontRoofBarW:42.4,barScale:0.88,barNudge:{dx:0,dy:0},
+    rearBar:{x:50,y:18.6,sit:"bottom"},
+    rearBody:{in:76, spanPx:870, left:77, right:946, plate:1024},
+    sideBody:{left:{px:1326,in:198.8},right:{px:1389,in:198.8},hero:{px:1326,in:198.8}},
+    heroBarW:23.05,
+    ghost:{
+      left:{kind:"end", sit:"bottom", end:"L", x:52.3, y:28.8},
+      right:{kind:"end", sit:"bottom", end:"R", x:48.4, y:26.76},
+      hero:{kind:"full", x:49.0, y:21.7, rot:0, sit:"bottom", lenIn:53}
+    },
+    pushBar:{front:{cx:50,cy:52,w:40,hs:0.88,ty:0.45},hero:{cx:25,cy:50,w:24,hs:0.88,ty:0.45,rot:-5}}}
 };
 var vehicleId="durango";
 function veh(){ return VEHICLES[vehicleId]||VEHICLES.durango; }
 function views(){ return veh().views; }
 function viewExists(id){ return views().some(function(v){return v.id===id}); }
+function curView(){ return views().find(function(x){return x.id===view})||views()[0]; }
+/* Plate width / height. 1 for every square plate. */
+function plateAspect(){
+  var v=curView();
+  return (v && v.w && v.h) ? v.w/v.h : 1;
+}
+var BODY_KEY={white:"imgW",black:"imgB",gray:"imgG"};
+function bodyAvailable(color, id){
+  var key=BODY_KEY[color];
+  var list=(VEHICLES[id||vehicleId]||VEHICLES.durango).views;
+  return !!key && list.every(function(v){ return !!v[key]; });
+}
+/* bodyColor is the user's pick. A vehicle without that paint shows White and
+   keeps the pick for vehicles that have it. */
+function bodyFor(){ return bodyAvailable(bodyColor) ? bodyColor : "white"; }
+function plateFile(v){ return v[BODY_KEY[bodyFor()]]; }
 var CATALOG=[
   {sku:"ALGT53JX-P3LB",name:"Allegiant 53\" MAX roof bar (ALGT)",group:"Front / Perimeter",fx:"fx_algt_max.png",w:46},
   {sku:"SIFMJS",name:"SpectraLux ILS Visor — two shrouds, mirror gap",group:"Front / Perimeter",fx:"fx_ils_rb.png",w:14},
@@ -524,6 +649,12 @@ var QUOTE_IMPORT={ALGT:"ALGT53JX-P3LB",MPS63:"MPS63U-RBW",MPSW9:"MPSW9-BW",MPS12
   "LIGHTS:MPS123U-RBW-SMK":"MPS123U-RBW","LIGHTS:SIFMJH-TAH21-P3":"SIFMJH",XSM2:"XSM2-BRW-US"};
 function catalogSku(sku){ return QUOTE_IMPORT[sku]||sku; }
 VEHICLES.durango.clicks=CLICK;
+(function(){
+  var pm=piuMaps(PIU_ANCHORS);
+  VEHICLES.piu.defaults=pm.defaults;
+  VEHICLES.piu.clicks=pm.clicks;
+  VEHICLES.piu.mounts=pm.mounts;
+})();
 
 var view="front",bodyColor="white",scheme="rb",nodes={},sel=null,nid=1;
 var pushBar=false,dashLighting=false,rearHatchLights=false;
@@ -724,7 +855,7 @@ function catalogWidth(part,p){
       return fw!=null?fw:30;
     }
     if(view==="left" || view==="right") return sideEndWidthPct();
-    if(view==="hero") return HERO_BAR_W;
+    if(view==="hero") return heroBarW();
   }
   if(part && part.lenIn) return bodyInToPct(part.lenIn);
   if(part && part.w!=null) return part.w;
@@ -735,7 +866,7 @@ function renderPlatePatch(){
   var patch=document.getElementById("vehiclePatch");
   if(!patch) return;
   var spec=veh().platePatch && veh().platePatch[view];
-  var src=spec && (bodyColor==="black"?spec.black:spec.white);
+  var src=spec && (bodyFor()==="black"?spec.black:spec.white);
   if(!src){
     patch.classList.remove("on");
     patch.removeAttribute("src");
@@ -753,7 +884,8 @@ function renderStage(){
   var v=views().find(function(x){return x.id===view});
   if(!v){ view=views()[0].id; v=views()[0]; }
   var vimg=document.getElementById("vehicleImg");
-  vimg.src=(bodyColor==="black"?v.imgB:v.imgW)+"?v="+ASSET_V;
+  vimg.src=plateFile(v)+"?v="+ASSET_V;
+  vimg.classList.toggle("mirrored", !!v.mirror);
   if(!vimg.dataset.dockBound){
     vimg.dataset.dockBound="1";
     vimg.addEventListener("load", function(){ syncSelDock(); if(nightOn) paintNightContact(); });
@@ -767,7 +899,7 @@ function renderStage(){
     el.className=cls;
     var aspect=(cls==="overlay-pushbar")?(780/570):(810/630);
     var hs=place.hs!=null?place.hs:1;
-    var ww=place.w, hh=place.w/aspect*hs;
+    var ww=place.w, hh=place.w/aspect*hs*plateAspect();
     el.style.left=place.cx+"%";
     el.style.top=place.cy+"%";
     el.style.width=ww+"%";
@@ -795,7 +927,7 @@ function renderStage(){
     if(part && isRoofBar(part.sku) && (view==="left"||view==="right"||view==="hero")) el.classList.add("roof-photo");
     if(part && part.dyna) el.classList.add("dyna-stick");
     if(part && part.faceIn){
-      el.style.height=(bodyInToPct(part.faceIn)*p.scale)+"%";
+      el.style.height=(bodyInToPctH(part.faceIn)*p.scale)+"%";
     } else if(part && part.dyna){
       el.style.height=(DYNA_H*p.scale)+"%";
     }
@@ -846,8 +978,14 @@ function renderStage(){
    1024² Durango side plate: body spans ~966px of a 198.8" Durango. */
 var ALGT_HOUSING={lenIn:53, depthIn:11, tallIn:2.75, feetIn:0.55};
 var SIDE_BODY_PX=966, SIDE_BODY_IN=198.8, SIDE_PLATE_PX=1024;
-function sideInToPct(inches){
-  return inches * SIDE_BODY_PX / SIDE_BODY_IN / SIDE_PLATE_PX * 100;
+/* Per-vehicle side scale (PIU side plates are 1536×1024). axis "h" is a
+   percent of plate height. Vehicles without sideBody use the Durango plate. */
+function sideInToPct(inches, axis){
+  var sb=veh().sideBody && veh().sideBody[view];
+  if(!sb) return inches * SIDE_BODY_PX / SIDE_BODY_IN / SIDE_PLATE_PX * 100;
+  var v=curView();
+  var platePx=axis==="h" ? (v.h||1024) : (v.w||1024);
+  return inches * sb.px / sb.in / platePx * 100;
 }
 /* 53" Allegiant along the Durango side plate (966px = 198.8").
    Side views do not draw this run — they draw the end (depth). */
@@ -860,6 +998,7 @@ function sideEndWidthPct(){
 }
 /* 53" across the hero roof. Flat header span is ~360px (~60"); 53" is ~318px. */
 var HERO_BAR_W=31.055;
+function heroBarW(){ return veh().heroBarW!=null ? veh().heroBarW : HERO_BAR_W; }
 /* Real inches → plate %. Side/3/4 use the side-photo body length.
    Rear uses rearBody (858px = 76"). Front uses frontBody when the
    vehicle has one (Durango bumper span). Truck fronts stay 1% per inch,
@@ -877,11 +1016,16 @@ function bodyInToPct(inches){
   }
   return inches;
 }
+/* Same inches as a percent of plate height (non-square plates). */
+function bodyInToPctH(inches){
+  if(view==="left" || view==="right" || view==="hero") return sideInToPct(inches, "h");
+  return bodyInToPct(inches)*plateAspect();
+}
 function sideEndcapSize(){
   var boxIn=ALGT_HOUSING.tallIn+ALGT_HOUSING.feetIn;
   return {
     w:+sideInToPct(ALGT_HOUSING.depthIn).toFixed(3),
-    h:+sideInToPct(boxIn).toFixed(3),
+    h:+sideInToPct(boxIn, "h").toFixed(3),
     boxIn:boxIn
   };
 }
@@ -991,6 +1135,13 @@ function ghostSpecForView(){
      Right roof under that end bottoms at y=358 (34.961%).
      Hero is the full ~53" photo bar, bottom on the crowned roof (y=263),
      behind the A-pillar. */
+  var own=veh().ghost && veh().ghost[view];
+  if(own){
+    var s=JSON.parse(JSON.stringify(own));
+    if(s.kind==="end"){ s.w=sideEndWidthPct(); s.lenIn=ALGT_HOUSING.depthIn; }
+    if(view==="hero" && s.w==null) s.w=heroBarW();
+    return s;
+  }
   var endW=sideEndWidthPct();
   if(view==="left") return {kind:"end", sit:"bottom", end:"L", x:51.758, y:32.910, w:endW, lenIn:ALGT_HOUSING.depthIn};
   if(view==="right") return {kind:"end", sit:"bottom", end:"R", x:51.758, y:34.961, w:endW, lenIn:ALGT_HOUSING.depthIn};
@@ -1421,10 +1572,20 @@ document.getElementById("flashPattern").querySelectorAll("button").forEach(funct
     setPattern(btn.dataset.pat);
   };
 });
+function syncBodyButtons(){
+  var shown=bodyFor();
+  document.querySelectorAll("#bodyColor button").forEach(function(b){
+    var ok=bodyAvailable(b.dataset.body);
+    b.disabled=!ok;
+    b.title=ok?"":"No "+b.textContent+" plates for "+veh().short;
+    b.classList.toggle("active", b.dataset.body===shown);
+  });
+}
 document.getElementById("bodyColor").querySelectorAll("button").forEach(function(btn){
   btn.onclick=function(){
+    if(!bodyAvailable(btn.dataset.body)) return;
     bodyColor=btn.dataset.body;
-    document.querySelectorAll("#bodyColor button").forEach(function(b){b.classList.toggle("active",b===btn)});
+    syncBodyButtons();
     renderStage();
   };
 });
@@ -1466,6 +1627,7 @@ function setVehicle(id){
   if(lab) lab.textContent="Integrity Upfitters · "+veh().short;
   var selEl=document.getElementById("vehicleSelect");
   if(selEl) selEl.value=vehicleId;
+  syncBodyButtons();
   renderTabs(); renderStage(); renderSum();
 }
 document.getElementById("vehicleSelect").onchange=function(){ setVehicle(this.value); };
@@ -1559,7 +1721,7 @@ syncSkuToggles();
   setSw("pushBarToggle", pushBar);
   setSw("dashToggle", dashLighting);
   setSw("hatchToggle", rearHatchLights);
-  document.querySelectorAll("#bodyColor button").forEach(function(b){b.classList.toggle("active", b.dataset.body===bodyColor)});
+  syncBodyButtons();
   document.querySelectorAll("#colorScheme button").forEach(function(b){b.classList.toggle("active", b.dataset.s===scheme)});
 })();
 renderParts(); renderTabs(); renderStage(); renderSum();
@@ -1599,7 +1761,7 @@ function roofContact(){
   var c=document.createElement("canvas");
   c.width=img.naturalWidth; c.height=img.naturalHeight;
   var ctx=c.getContext("2d",{willReadFrequently:true});
-  ctx.drawImage(img,0,0);
+  drawPlate(ctx,img,c.width,c.height);
   var data=ctx.getImageData(0,0,c.width,c.height).data;
   var spec=ghostSpecForView()||{};
   var parent=g.offsetParent||img.parentElement;
@@ -1645,7 +1807,7 @@ function placedBarContact(){
   var c=document.createElement("canvas");
   c.width=img.naturalWidth; c.height=img.naturalHeight;
   var ctx=c.getContext("2d",{willReadFrequently:true});
-  ctx.drawImage(img,0,0);
+  drawPlate(ctx,img,c.width,c.height);
   var data=ctx.getImageData(0,0,c.width,c.height).data;
   var ir=img.getBoundingClientRect();
   var er=el.getBoundingClientRect();
@@ -1987,6 +2149,19 @@ function paintSpill(ctx, x, y, rx, ry, rgb, a){
   paintRadial(ctx, x, y, rx, ry, rgb, [[0,a],[0.16,a*0.62],[0.38,a*0.28],[0.62,a*0.08],[1,0]]);
 }
 var tireCache={};
+/* Canvases read the file. A mirrored plate (PIU Right) is drawn flipped so
+   samples line up with what is on screen. */
+function drawPlate(ctx, img, w, h){
+  if(img.classList.contains("mirrored")){
+    ctx.save();
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, 0, 0, w, h);
+    ctx.restore();
+    return;
+  }
+  ctx.drawImage(img, 0, 0, w, h);
+}
 /* Tire line in the rendered plate bitmap (CSS pixels of the img), so fit and
    max-height scaling cannot drift from the 1024 file. */
 function tireContact(img){
@@ -1999,7 +2174,7 @@ function tireContact(img){
   var c=document.createElement("canvas");
   c.width=w; c.height=h;
   var rctx=c.getContext("2d",{willReadFrequently:true});
-  rctx.drawImage(img,0,0,w,h);
+  drawPlate(rctx,img,w,h);
   var data=rctx.getImageData(0,0,w,h).data;
   var bottom=new Int16Array(w);
   var x,y,i;
@@ -2227,7 +2402,7 @@ function paintLive(ms){
   }
   if(img.naturalWidth){
     bctx.globalCompositeOperation="destination-in";
-    bctx.drawImage(img, 0, 0, W, H);
+    drawPlate(bctx, img, W, H);
   }
   if(nightOn) paintNightContact();
 }
@@ -2309,6 +2484,10 @@ window.__IU_TEST__={
   livePhaseAt:function(sec){ return livePhase(sec*1000); },
   liveHeads:function(){ return lastHeads; },
   plateSrc:function(){ var e=document.getElementById("vehicleImg"); return e?e.getAttribute("src")||e.src:""; },
+  bodyColor:function(){ return bodyColor; },
+  bodyShown:function(){ return bodyFor(); },
+  bodyAvailable:function(c, id){ return bodyAvailable(c, id); },
+  plateMirrored:function(){ var e=document.getElementById("vehicleImg"); return !!(e && e.classList.contains("mirrored")); },
   platePatchOn:function(){ var e=document.getElementById("vehiclePatch"); return !!(e && e.classList.contains("on") && e.getAttribute("src")); },
   stageLightCount:function(){ return document.querySelectorAll("#stage .light").length; },
   ghostCount:function(){ return document.querySelectorAll("#stage .ghost-bar").length; },
